@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Kecelakaan Kerja K3 Fasyankes</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Library untuk Direct PDF Download (Text-Based) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        textarea::-webkit-scrollbar { width: 6px; }
+        textarea::-webkit-scrollbar-track { background: #f1f1f1; }
+        textarea::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        
+        .print-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 10pt; color: #000; font-family: Arial, sans-serif; }
+        .print-table th, .print-table td { border: 1px solid #000; padding: 6px 8px; vertical-align: top; }
+        .print-table th { background-color: #fef3c7; text-align: left; font-size: 11pt; }
+        .print-sub-table { width: 100%; border-collapse: collapse; }
+        .print-sub-table td { border: none; border-bottom: 1px solid #eee; padding: 4px 0; }
+        .print-sub-table tr:last-child td { border-bottom: none; }
+        
+        @media print {
+            @page { margin: 1.5cm; size: A4 portrait; }
+            body { background-color: white !important; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            #appContainer, .no-print, #customModal, #custom-toast { display: none !important; }
+            #printViewContainer { display: block !important; padding: 0 !important; margin: 0 !important; width: 100% !important; }
+            .print-content { width: 100% !important; max-width: 100% !important; padding: 0 !important; margin: 0 !important; border: none !important; box-shadow: none !important; }
+            .print-table { width: 100% !important; page-break-inside: auto; margin-bottom: 20px; table-layout: fixed; }
+            .print-table tr { page-break-inside: avoid; page-break-after: auto; }
+            .print-table th, .print-table td { border: 0.5pt solid #000 !important; word-break: break-word; overflow-wrap: break-word; }
+            .print-table th { background-color: #fffbeb !important; }
+            .whitespace-pre-wrap { white-space: pre-wrap !important; font-family: Arial, sans-serif !important; }
+        }
+        
+        @keyframes pulse-save { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.95); } 100% { opacity: 1; transform: scale(1); } }
+        .saving-active { animation: pulse-save 1.5s infinite; color: #10b981; }
+        
+        @keyframes ai-scan { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .bg-ai-gradient { background: linear-gradient(270deg, #ffedd5, #fef3c7, #fef9c3); background-size: 400% 400%; animation: ai-scan 3s ease infinite; }
+
+        .tab-active { background-color: #d97706; color: white; border-bottom: 4px solid #b45309; }
+        .tab-inactive { background-color: #f1f5f9; color: #475569; border-bottom: 4px solid #cbd5e1; cursor: pointer; transition: all 0.2s; }
+        .tab-inactive:hover { background-color: #e2e8f0; color: #1e293b; }
+
+        .inv-input { width: 100%; border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0.5rem; outline: none; font-size: 0.875rem; background-color: white; }
+        .inv-input:focus { border-color: #d97706; box-shadow: 0 0 0 1px #d97706; }
+        .inv-label { font-size: 0.75rem; font-weight: 700; color: #374151; margin-bottom: 0.25rem; display: block; }
+    </style>
+</head>
+<body class="text-gray-800 antialiased p-0 md:p-8">
+
+    <div id="appContainer" class="max-w-5xl mx-auto bg-white rounded-none md:rounded-2xl shadow-xl overflow-hidden border border-gray-200 relative">
+        
+        <div class="bg-amber-600 text-white pt-6 px-6 pb-0 flex flex-col gap-4">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h1 class="text-2xl font-bold flex items-center gap-2">
+                        Laporan Kecelakaan Kerja K3
+                        <span class="px-2 py-1 bg-amber-500 border border-amber-400 rounded text-[10px] uppercase tracking-widest font-bold shadow-sm">AI Terintegrasi</span>
+                    </h1>
+                    <p class="text-amber-100 mt-1 text-sm">Sistem Pelaporan dan Investigasi Keselamatan Staf / Pegawai Fasyankes</p>
+                </div>
+                <div id="autoSaveIndicator" class="text-amber-100 text-[10px] font-bold flex items-center transition-all duration-300">
+                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    <span id="autoSaveText">Sistem Siap</span>
+                </div>
+            </div>
+
+            <div class="flex flex-row mt-4 rounded-t-lg overflow-hidden">
+                <button type="button" onclick="switchTab('laporan')" id="btnTabLaporan" class="flex-1 py-3 px-4 font-bold text-sm tracking-wide tab-active uppercase transition-all">
+                    1. Form Laporan K3
+                </button>
+                <button type="button" onclick="switchTab('investigasi')" id="btnTabInvestigasi" class="flex-1 py-3 px-4 font-bold text-sm tracking-wide tab-inactive uppercase transition-all">
+                    2. Investigasi & Analisa K3
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB 1: FORM LAPORAN -->
+        <div id="tabLaporanContainer" class="block">
+            <div class="bg-gray-50 p-4 border-b border-gray-200 flex justify-end gap-2">
+                <button type="button" onclick="resetFormWithConfirm()" class="bg-white hover:bg-red-50 text-red-600 font-bold py-2 px-4 rounded-lg shadow-sm transition-all text-xs border border-red-200">
+                    Kosongkan Form
+                </button>
+                <input type="file" id="draftLoaderLaporan" accept=".txt,.json" style="display:none;" onchange="loadDraft(event)">
+                <button type="button" onclick="document.getElementById('draftLoaderLaporan').click()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-4 rounded-lg shadow transition-all text-xs flex items-center border border-amber-500">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    Muat File TXT Draft
+                </button>
+            </div>
+
+            <form id="k3FormLaporan" class="p-5 md:p-8 space-y-8" onsubmit="event.preventDefault();">
+                
+                <div class="bg-amber-50 border border-amber-200 p-4 md:p-6 rounded-xl -mt-2 shadow-sm flex flex-col md:flex-row gap-4">
+                    <div class="flex-1">
+                        <label class="text-xs font-bold text-amber-900 uppercase block mb-2">Jenis Fasyankes</label>
+                        <select id="in-jenis" class="w-full border border-amber-300 rounded-lg p-2.5 outline-none text-sm bg-white font-bold text-amber-900 auto-save shadow-sm">
+                            <option value="Rumah Sakit">Rumah Sakit (RS)</option>
+                            <option value="Puskesmas">Puskesmas (PKM)</option>
+                            <option value="Klinik">Klinik</option>
+                        </select>
+                    </div>
+                    <div class="flex-1">
+                        <label class="text-xs font-bold text-amber-900 uppercase block mb-2">Nama Fasyankes</label>
+                        <input type="text" id="in-nama-fas" class="w-full border border-amber-300 rounded-lg p-2.5 outline-none text-sm bg-white font-bold text-amber-900 auto-save shadow-sm" placeholder="Ketik Nama Fasilitas...">
+                    </div>
+                </div>
+
+                <!-- ================== MASTER INPUT KRONOLOGIS ================== -->
+                <section class="mb-4">
+                    <div class="bg-orange-50 p-6 rounded-2xl border-2 border-orange-300 shadow-md relative overflow-hidden">
+                        <div class="mb-4">
+                            <h2 class="text-lg font-black text-orange-900 uppercase tracking-tight flex items-center gap-2">
+                                <span>🎙️</span> Ceritakan Kejadian (Master Input)
+                            </h2>
+                            <p class="text-xs text-orange-800 font-medium mt-1 leading-relaxed">
+                                Ketik secara bebas kronologi kecelakaan kerja yang terjadi. AI akan membaca cerita Anda dan <b class="bg-orange-200 px-1 rounded border border-orange-300">MENGISI OTOMATIS</b> seluruh formulir di bawah (Waktu, Nama, P3K, dll).
+                            </p>
+                        </div>
+                        
+                        <textarea id="k3_kronologis_mentah" rows="4" class="inv-input w-full border-orange-400 shadow-inner bg-white text-sm placeholder-gray-400 p-4" placeholder="Contoh: Tadi pagi jam 08.00 Pak Budi (Perawat) tertusuk jarum suntik bekas pasien Hepatitis B di ruang IGD saat sedang re-capping. Jarinya berdarah dan langsung dicuci air mengalir..."></textarea>
+                        
+                        <div class="mt-4 flex flex-col md:flex-row gap-3">
+                            <button type="button" id="btnNarasiK3" onclick="generateNarasiK3(this)" class="flex-1 flex items-center justify-center bg-orange-600 hover:bg-orange-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg transition-all active:scale-95 text-sm uppercase tracking-wide">
+                                ✨ AI: SUSUN & ISI FORM OTOMATIS
+                            </button>
+                        </div>
+
+                        <!-- Tempat AI menaruh narasi baku -->
+                        <div id="narasi_result_container" class="hidden mt-6 pt-5 border-t-2 border-dashed border-orange-200">
+                            <label class="text-xs font-black text-orange-900 uppercase tracking-widest block mb-2">Hasil Narasi Baku Resmi (Otomatis Disimpan):</label>
+                            <textarea id="k3_kronologis_final" rows="3" class="w-full bg-white border border-orange-300 rounded-xl p-4 text-sm text-gray-800 outline-none auto-save shadow-inner font-medium" placeholder="..."></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="text-center">
+                    <span class="inline-block bg-gray-200 text-gray-500 font-bold px-4 py-1 text-[10px] rounded-full uppercase tracking-widest">Kolom Di Bawah Dapat Diisi Otomatis Oleh AI</span>
+                </div>
+
+                <!-- ================== DATA KORBAN ================== -->
+                <section class="border border-gray-200 rounded-2xl p-5 md:p-6 bg-white shadow-sm">
+                    <div class="flex items-center mb-6 border-b border-gray-100 pb-3">
+                        <span class="bg-amber-600 text-white w-8 h-8 rounded-lg flex items-center justify-center font-bold mr-3 shadow-sm">A</span>
+                        <h2 class="text-md font-bold text-gray-800 uppercase tracking-tight">Data Korban (Pekerja)</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-gray-500 uppercase">1. Nama Pegawai / Pekerja</label>
+                            <input type="text" id="k3_nama" class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm bg-gray-50 focus:bg-white transition-colors auto-save" placeholder="Nama Lengkap Korban...">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-gray-500 uppercase">2. NIK / NIP</label>
+                            <input type="text" id="k3_nik" class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm bg-gray-50 focus:bg-white transition-colors auto-save" placeholder="Nomor Induk Pegawai/Kependudukan...">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-gray-500 uppercase">3. Profesi / Jabatan</label>
+                            <input type="text" id="k3_profesi" class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm bg-gray-50 focus:bg-white transition-colors auto-save" list="list_profesi" placeholder="Pilih atau Ketik Profesi...">
+                            <datalist id="list_profesi">
+                                <option value="Perawat">
+                                <option value="Dokter">
+                                <option value="Bidan">
+                                <option value="Petugas Laboratorium / Analis">
+                                <option value="Cleaning Service">
+                                <option value="Petugas IPSRS / Teknisi">
+                                <option value="Petugas Gizi / Dapur">
+                                <option value="Administrasi / Pendaftaran">
+                                <option value="Pekerja Kontraktor (Pihak Ketiga)">
+                            </datalist>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-gray-500 uppercase">4. Unit Kerja</label>
+                            <input type="text" id="k3_unit" class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm bg-gray-50 focus:bg-white transition-colors auto-save" placeholder="Cth: IGD, Poli Gigi, Farmasi...">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-gray-500 uppercase">5. Umur</label>
+                            <input type="number" id="k3_umur" class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm bg-gray-50 focus:bg-white transition-colors auto-save" placeholder="Usia dalam Tahun...">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-gray-500 uppercase">6. Jenis Kelamin</label>
+                            <select id="k3_jk" class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm bg-gray-50 focus:bg-white transition-colors auto-save">
+                                <option value="">-- Pilih --</option>
+                                <option value="Laki-Laki">Laki-laki</option>
+                                <option value="Perempuan">Perempuan</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-gray-500 uppercase">7. Status Kepegawaian</label>
+                            <select id="k3_status_pegawai" class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm bg-gray-50 focus:bg-white transition-colors auto-save">
+                                <option value="">-- Pilih --</option>
+                                <option value="PNS / ASN">PNS / ASN</option>
+                                <option value="Pegawai Tetap (Non-ASN)">Pegawai Tetap (Non-ASN)</option>
+                                <option value="Pegawai Kontrak / Honorer">Pegawai Kontrak / Honorer</option>
+                                <option value="Outsourcing (Pihak Ketiga)">Outsourcing (Pihak Ketiga)</option>
+                                <option value="Magang / Mahasiswa Praktik">Magang / Mahasiswa Praktik</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-gray-500 uppercase">8. Kepesertaan BPJS Ketenagakerjaan</label>
+                            <select id="k3_bpjs" class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm bg-gray-50 focus:bg-white transition-colors auto-save">
+                                <option value="">-- Pilih --</option>
+                                <option value="Aktif">Aktif</option>
+                                <option value="Tidak Aktif">Tidak Aktif</option>
+                                <option value="Belum Terdaftar">Belum Terdaftar</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================== RINCIAN KEJADIAN ================== -->
+                <section class="border border-gray-200 rounded-2xl p-5 md:p-6 bg-white shadow-sm">
+                    <div class="flex items-center mb-6 border-b border-gray-100 pb-3">
+                        <span class="bg-amber-600 text-white w-8 h-8 rounded-lg flex items-center justify-center font-bold mr-3 shadow-sm">B</span>
+                        <h2 class="text-md font-bold text-gray-800 uppercase tracking-tight">Rincian & Kategori Insiden</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-gray-500 uppercase">1. Tanggal dan Waktu Insiden</label>
+                            <input type="datetime-local" id="k3_waktu_insiden" class="w-full border-2 border-amber-300 rounded-lg p-2.5 outline-none text-sm bg-amber-50 focus:bg-white transition-colors font-bold auto-save">
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-gray-500 uppercase">2. Lokasi Kejadian (Tempat Spesifik)</label>
+                            <input type="text" id="k3_lokasi_spesifik" placeholder="Cth: Selasar lantai 2, Kamar Operasi 1..." class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm bg-gray-50 focus:bg-white transition-colors auto-save">
+                        </div>
+
+                        <div class="md:col-span-2 space-y-1 relative">
+                             <div class="flex justify-between items-end mb-1">
+                                <label class="text-xs font-bold text-gray-500 uppercase block">3. Kategori Bahaya Pemicu Insiden</label>
+                            </div>
+                            <select id="k3_kategori_bahaya" class="w-full border-2 border-amber-200 rounded-lg p-2.5 outline-none text-sm bg-amber-50 focus:bg-white transition-colors font-bold auto-save">
+                                <option value="">-- Pilih Kategori Utama --</option>
+                                <option value="Bahaya Biologi (Tertusuk jarum/Benda tajam medis, Paparan infeksius)">Bahaya Biologi (Tertusuk jarum/Benda tajam medis, Paparan infeksius)</option>
+                                <option value="Bahaya Fisik (Terpeleset, Terjatuh, Tersandung, Luka Bakar Suhu)">Bahaya Fisik (Terpeleset, Terjatuh, Tersandung, Luka Bakar Suhu)</option>
+                                <option value="Bahaya Kimia (Terpercik bahan kimia, Tumpahan B3, Keracunan gas)">Bahaya Kimia (Terpercik bahan kimia, Tumpahan B3, Keracunan gas)</option>
+                                <option value="Bahaya Ergonomi (Keseleo/Peregangan otot saat angkat pasien/barang)">Bahaya Ergonomi (Keseleo/Peregangan otot saat angkat pasien/barang)</option>
+                                <option value="Bahaya Psikososial (Kekerasan fisik dari pasien/pengunjung)">Bahaya Psikososial (Kekerasan fisik dari pasien/pengunjung)</option>
+                                <option value="Bahaya Mekanik / Elektrik (Terjepit mesin, Tersengat listrik)">Bahaya Mekanik / Elektrik (Terjepit mesin, Tersengat listrik)</option>
+                                <option value="Kecelakaan Lalu Lintas (Dalam perjalanan dinas/berangkat kerja)">Kecelakaan Lalu Lintas (Dalam perjalanan dinas/berangkat kerja)</option>
+                            </select>
+                        </div>
+
+                        <div class="md:col-span-2 space-y-1 mt-2">
+                            <label class="text-xs font-bold text-gray-500 uppercase">4. Bagian Tubuh yang Cedera (Bila Ada)</label>
+                            <input type="text" id="k3_bagian_tubuh" placeholder="Cth: Jari telunjuk kanan, Pergelangan kaki kiri, Mata..." class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm bg-gray-50 focus:bg-white transition-colors auto-save" list="list_tubuh">
+                            <datalist id="list_tubuh">
+                                <option value="Kepala / Wajah">
+                                <option value="Mata (Kanan/Kiri)">
+                                <option value="Tangan / Jari Tangan (Kanan/Kiri)">
+                                <option value="Lengan / Bahu (Kanan/Kiri)">
+                                <option value="Punggung / Tulang Belakang">
+                                <option value="Dada / Perut / Organ Dalam">
+                                <option value="Kaki / Jari Kaki / Lutut (Kanan/Kiri)">
+                                <option value="Seluruh Tubuh (Multiple Injuries)">
+                                <option value="Tidak ada cedera fisik yang tampak">
+                            </datalist>
+                        </div>
+
+                        <div class="md:col-span-2 space-y-1">
+                            <label class="text-xs font-bold text-gray-500 uppercase">5. Tindakan Pertolongan Pertama (P3K) Awal</label>
+                            <textarea id="k3_tindakan_p3k" rows="2" class="w-full border border-gray-300 rounded-lg p-3 outline-none text-sm bg-gray-50 focus:bg-white transition-colors auto-save" placeholder="Misal: Mencuci luka di air mengalir, menekan luka... (Analisis medis dan status rujukan ada di Tab Investigasi)"></textarea>
+                        </div>
+
+                        <!-- HIDDEN FIELDS FOR BACKGROUND INFO (ASESMEN PAJANAN) -->
+                        <div style="display:none;">
+                           <select id="k3_status_pajanan" class="auto-save">
+                                <option value="Tidak Ada Pajanan">Tidak Ada Pajanan Infeksius/B3</option>
+                                <option value="Pajanan Kulit Utuh">Pajanan pada kulit utuh</option>
+                                <option value="Pajanan Mukosa / Mata / Luka">Pajanan pada selaput lendir (Mata/Mulut) / Kulit luka</option>
+                                <option value="Tertusuk Benda Tajam Infeksius">Tertusuk benda tajam medis / infeksius</option>
+                            </select>
+                            <input type="text" id="k3_sumber_pajanan" class="auto-save">
+                        </div>
+                        
+                        <div class="space-y-1 md:col-span-2 mt-2">
+                            <label class="text-xs font-bold text-gray-500 uppercase">6. Dilaporkan Oleh</label>
+                            <select id="k3_pelapor" class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm bg-gray-50 focus:bg-white transition-colors auto-save font-semibold">
+                                <option value="">-- Pilih Pelapor --</option>
+                                <option value="Korban Sendiri">Korban Sendiri</option>
+                                <option value="Rekan Kerja / Saksi">Rekan Kerja / Saksi</option>
+                                <option value="Atasan Langsung / Kepala Unit">Atasan Langsung / Kepala Unit</option>
+                                <option value="Petugas K3">Petugas K3</option>
+                                <option value="Lainnya">Pihak Lainnya</option>
+                            </select>
+                        </div>
+
+                    </div>
+                </section>
+                
+                <div class="flex justify-end pt-4 border-t border-gray-200">
+                    <button type="button" onclick="switchTab('investigasi'); window.scrollTo(0,0);" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-6 rounded-lg shadow transition-all text-sm w-full md:w-auto">
+                        Lanjut ke Investigasi &rarr;
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- TAB 2: INVESTIGASI & ANALISA -->
+        <div id="tabInvestigasiContainer" class="hidden">
+            <form id="k3FormInvestigasi" class="p-5 md:p-8 space-y-8" onsubmit="event.preventDefault();">
+                
+                <div class="border-b border-gray-200 pb-4 mb-6">
+                    <h2 class="text-xl font-bold text-gray-800 uppercase tracking-tight">HASIL INVESTIGASI & ANALISA K3</h2>
+                    <p class="text-xs text-gray-500 mt-1">Identifikasi Akar Masalah (Root Cause), Keparahan (Severity), dan Mitigasi.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                    
+                    <!-- 1. EVALUASI MEDIS, RUJUKAN & KEPARAHAN (TERGABUNG) -->
+                    <div class="md:col-span-2 bg-red-50/50 p-4 border border-red-200 rounded-xl shadow-inner">
+                        <div class="flex justify-between items-end mb-4 border-b border-red-200 pb-2">
+                            <label class="text-xs font-bold text-red-900 uppercase flex items-center gap-2">
+                                <span class="text-lg">🏥</span> 1. Evaluasi Medis, Rujukan & Keparahan
+                            </label>
+                            <button type="button" onclick="generateAIInvestigasiK3('medis_keparahan', this)" class="text-[10px] bg-red-600 hover:bg-red-700 text-white py-1.5 px-3 rounded-lg font-bold transition flex items-center shadow-sm active:scale-95">
+                                ✨ AI Analisis Medis & Keparahan
+                            </button>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Kolom Kiri: P3K & Medis -->
+                            <div class="space-y-3">
+                                <div class="relative">
+                                    <label class="text-[11px] font-semibold text-red-800 block mb-1">A. Penilaian P3K Awal</label>
+                                    <textarea id="inv_evaluasi_p3k" rows="2" class="inv-input auto-save w-full border-red-300" placeholder="Kesesuaian P3K awal dengan standar medis..."></textarea>
+                                </div>
+                                <div class="relative">
+                                    <label class="text-[11px] font-semibold text-red-800 block mb-1">B. Tindakan Medis Lanjutan / Koreksi P3K</label>
+                                    <textarea id="inv_medis_lanjutan" rows="2" class="inv-input auto-save w-full border-red-300" placeholder="Rekomendasi medis spesifik (Cek Lab/Rontgen/Vaksin)..."></textarea>
+                                </div>
+                            </div>
+                            
+                            <!-- Kolom Kanan: Rujukan & Severity -->
+                            <div class="space-y-3">
+                                <div class="relative">
+                                    <label class="text-[11px] font-semibold text-red-800 block mb-1">C. Tindak Lanjut Pasca P3K / Rujukan</label>
+                                    <select id="inv_rujuk" class="w-full border border-red-300 rounded-lg p-2 outline-none text-sm bg-white font-bold text-red-900 auto-save shadow-sm focus:ring-2 focus:ring-red-500">
+                                        <option value="">-- Pilih Tindak Lanjut --</option>
+                                        <option value="Dapat langsung kembali bekerja normal">Dapat langsung kembali bekerja normal</option>
+                                        <option value="Kembali bekerja dengan pembatasan tugas (Light Duty)">Kembali bekerja dengan pembatasan tugas (Light Duty)</option>
+                                        <option value="Dipulangkan untuk istirahat medis (Cuti Sakit)">Dipulangkan untuk istirahat medis (Cuti Sakit)</option>
+                                        <option value="Dirujuk ke IGD / RS Lanjutan">Dirujuk ke IGD / RS Lanjutan</option>
+                                    </select>
+                                </div>
+                                <div class="relative">
+                                    <label class="text-[11px] font-semibold text-red-800 block mb-1">D. Kategori Keparahan (Severity)</label>
+                                    <select id="k3_kategori_keparahan" class="w-full border border-red-300 rounded-lg p-2 outline-none text-sm bg-white font-bold text-red-900 auto-save shadow-sm focus:ring-2 focus:ring-red-500">
+                                        <option value="">-- Pilih Klasifikasi --</option>
+                                        <option value="First Aid (FA) - Pertolongan Pertama (P3K)">First Aid (FA) - Pertolongan Pertama (P3K) tanpa cuti</option>
+                                        <option value="Medical Treatment (MT) - Rawat Jalan Medik">Medical Treatment (MT) - Rawat Jalan Medik tanpa cuti</option>
+                                        <option value="Restricted Work Case (RWC) - Bekerja Terbatas">Restricted Work Case (RWC) - Masuk kerja dengan tugas ringan</option>
+                                        <option value="Lost Time Injury (LTI) - Hari Kerja Hilang">Lost Time Injury (LTI) - Pegawai cuti / absen sakit</option>
+                                        <option value="Fatality - Meninggal Dunia">Fatality - Meninggal Dunia</option>
+                                    </select>
+                                </div>
+                                <div class="flex bg-white border border-red-300 rounded-lg px-2 items-center shadow-sm">
+                                    <label class="text-[10px] font-bold text-red-800 w-1/2">Hari Kerja Hilang (LTI):</label>
+                                    <input type="number" id="k3_hari_hilang" min="0" placeholder="0" class="w-1/2 p-2 outline-none bg-transparent text-sm font-bold text-red-600 auto-save text-right">
+                                    <span class="text-red-800 text-[10px] font-bold ml-1">Hari</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        
+                        <div>
+                            <div class="flex justify-between items-end mb-2">
+                                <label class="inv-label mb-0">2. Analisis Penyebab Utama</label>
+                                <button type="button" onclick="generateAIInvestigasiK3('penyebab', this)" class="text-[10px] bg-orange-100 hover:bg-orange-200 text-orange-800 py-1 px-2 rounded font-bold transition flex items-center border border-orange-200 shadow-sm active:scale-95">
+                                    ✨ AI Analisis Penyebab
+                                </button>
+                            </div>
+                            <div class="space-y-3 pl-4 border-l-2 border-gray-200">
+                                <div class="relative">
+                                    <label class="text-[11px] font-semibold text-gray-600 block mb-1">A. Unsafe Act (Tindakan Tidak Aman)</label>
+                                    <textarea id="inv_unsafe_act" rows="2" class="inv-input auto-save w-full" placeholder="Misal: Tidak mematuhi SOP, Tidak pakai APD..."></textarea>
+                                </div>
+                                <div class="relative">
+                                    <label class="text-[11px] font-semibold text-gray-600 block mb-1">B. Unsafe Condition (Kondisi Tidak Aman)</label>
+                                    <textarea id="inv_unsafe_condition" rows="2" class="inv-input auto-save w-full" placeholder="Misal: Lantai licin, Pencahayaan redup..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-end mb-2">
+                                <label class="inv-label mb-0">3. Analisis Akar Masalah (5-Why K3)</label>
+                                <button type="button" onclick="generateAIInvestigasiK3('akar', this)" class="text-[10px] bg-orange-100 hover:bg-orange-200 text-orange-800 py-1 px-2 rounded font-bold transition flex items-center border border-orange-200 shadow-sm active:scale-95">
+                                    ✨ AI Akar Masalah
+                                </button>
+                            </div>
+                            <div class="pl-4 border-l-2 border-gray-200">
+                                <textarea id="inv_akar_masalah" rows="4" class="inv-input auto-save w-full" placeholder="Gali penyebab dasar sistemik... Kenapa hal tersebut terjadi?"></textarea>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="inv-label mb-2">4. Rekomendasi Perbaikan (Hierarki Kontrol)</label>
+                            <div class="space-y-3 pl-4 border-l-2 border-gray-200">
+                                <div class="flex justify-end mb-1">
+                                    <button type="button" onclick="generateAIInvestigasiK3('hierarki', this)" class="text-[10px] bg-orange-100 hover:bg-orange-200 text-orange-800 py-1 px-2 rounded font-bold transition flex items-center border border-orange-200 shadow-sm active:scale-95">
+                                        ✨ AI Rumuskan Perbaikan
+                                    </button>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-semibold text-gray-600 block mb-1">A. Eliminasi / Substitusi / Rekayasa Teknik</label>
+                                    <textarea id="inv_rekayasa" rows="2" class="inv-input auto-save w-full" placeholder="Modifikasi fisik/alat/lingkungan untuk menghilangkan bahaya..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-semibold text-gray-600 block mb-1">B. Kontrol Administrasi (SOP, Rambu, Pelatihan)</label>
+                                    <textarea id="inv_admin" rows="2" class="inv-input auto-save w-full" placeholder="SOP baru, Refreshment training K3, Penempelan sign..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-semibold text-gray-600 block mb-1">C. Alat Pelindung Diri (APD)</label>
+                                    <textarea id="inv_apd" rows="1" class="inv-input auto-save w-full" placeholder="Jenis APD spesifik yang diwajibkan..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        
+                        <div>
+                            <div class="flex justify-between items-end mb-2">
+                                <label class="inv-label mb-0">5. Penanggung Jawab Perbaikan (PIC)</label>
+                                <button type="button" onclick="generateAIInvestigasiK3('pic', this)" class="text-[10px] bg-orange-100 hover:bg-orange-200 text-orange-800 py-1 px-2 rounded font-bold transition flex items-center border border-orange-200 shadow-sm active:scale-95">
+                                    ✨ AI Saran PIC
+                                </button>
+                            </div>
+                            <input type="text" id="inv_pic" class="inv-input auto-save w-full font-bold" placeholder="Misal: Kepala Unit Terkait, K3RS, IPSRS (Target: 1 Minggu)">
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-end mb-2">
+                                <label class="inv-label mb-0">6. Rencana Evaluasi & Monitoring (Oleh K3)</label>
+                                <button type="button" onclick="generateAIInvestigasiK3('evaluasi', this)" class="text-[10px] bg-orange-100 hover:bg-orange-200 text-orange-800 py-1 px-2 rounded font-bold transition flex items-center border border-orange-200 shadow-sm active:scale-95">
+                                    ✨ AI Saran Evaluasi
+                                </button>
+                            </div>
+                            <textarea id="inv_evaluasi" rows="3" class="inv-input auto-save w-full" placeholder="Bagaimana Tim K3 akan memonitor perbaikan ini bulan depan?"></textarea>
+                        </div>
+
+                        <div class="bg-blue-50 border border-blue-200 p-4 rounded-lg mt-6">
+                            <label class="inv-label mb-2 text-blue-900">7. Status Klaim BPJS Ketenagakerjaan (JKK)</label>
+                            <select id="inv_bpjs_klaim" class="w-full border border-blue-300 rounded-lg p-2.5 outline-none text-sm bg-white font-bold text-blue-800 auto-save mb-2">
+                                <option value="Tidak Diklaim JKK">Tidak Diklaim JKK (Hanya P3K ringan)</option>
+                                <option value="Diproses Klaim JKK Tahap 1">Diproses Klaim JKK Tahap 1 (Laporan 2x24 Jam)</option>
+                                <option value="Diproses Klaim JKK Tahap 2">Diproses Klaim JKK Tahap 2 (Kecelakaan berlanjut perawatan)</option>
+                                <option value="Selesai Diklaim">Selesai Diklaim</option>
+                            </select>
+                            <input type="text" id="inv_bpjs_catatan" class="inv-input auto-save w-full text-xs mt-1" placeholder="Catatan Admin / HRD terkait Jaminan Kecelakaan Kerja...">
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="flex flex-col md:flex-row justify-between items-center pt-6 border-t border-gray-200 mt-8 gap-4">
+                    <button type="button" onclick="switchTab('laporan')" class="text-amber-700 hover:text-amber-900 font-bold py-2 px-4 text-sm w-full md:w-auto text-left">
+                        &larr; Form Laporan
+                    </button>
+                    <div class="flex flex-wrap gap-2 w-full md:w-auto justify-end">
+                        <button type="button" onclick="promptSaveDraft()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2.5 px-4 rounded-lg shadow-sm transition-all text-xs flex items-center border border-slate-300">
+                            ⬇️ Draft (TXT)
+                        </button>
+                        <!-- TOMBOL UNDUH PDF RESMI TEXT-BASED VIA JSPDF -->
+                        <button type="button" onclick="downloadDirectPDF()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-4 rounded-lg shadow-sm transition-all text-xs flex items-center border border-red-700">
+                            📄 Unduh PDF (Tabel Resmi)
+                        </button>
+                        <!-- TOMBOL CETAK BROWSER NATIVE -->
+                        <button type="button" onclick="window.print()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-lg shadow-sm transition-all text-xs flex items-center border border-amber-700">
+                            🖨️ Cetak / Save
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PRINT VIEW NATIVE HTML -->
+    <div id="printViewContainer" class="hidden">
+        <div id="printContent" class="print-content bg-white w-[210mm] min-h-[297mm] mx-auto p-10 text-black">
+            <h1 class="text-center font-bold text-xl mb-1 uppercase text-black">LAPORAN KECELAKAAN KERJA (K3)</h1>
+            <h2 class="text-center font-bold text-md mb-6 uppercase text-gray-800"><span id="pr_jenis_fasyankes">FASYANKES</span>: <span id="pr_nama_fasyankes"></span></h2>
+            
+            <table class="print-table">
+                <tr><th colspan="2" class="font-bold text-center uppercase tracking-wider">A. DATA KORBAN (PEKERJA)</th></tr>
+                <tr><td width="35%">Nama Korban / NIK</td><td width="65%" id="pr_nama_nik"></td></tr>
+                <tr><td>Profesi / Jabatan</td><td id="pr_profesi"></td></tr>
+                <tr><td>Unit Kerja</td><td id="pr_unit"></td></tr>
+                <tr><td>Umur / Jenis Kelamin</td><td id="pr_umur_jk"></td></tr>
+                <tr><td>Status Kepegawaian</td><td id="pr_status"></td></tr>
+                <tr><td>Kepesertaan BPJS Naker</td><td id="pr_bpjs"></td></tr>
+            </table>
+
+            <table class="print-table">
+                <tr><th colspan="2" class="font-bold text-center uppercase tracking-wider">B. RINCIAN INSIDEN K3</th></tr>
+                <tr><td width="35%">Tanggal & Waktu Kejadian</td><td width="65%" id="pr_waktu_insiden"></td></tr>
+                <tr><td>Lokasi Kejadian Spesifik</td><td id="pr_lokasi_spesifik"></td></tr>
+                <tr><td>Kategori Bahaya Pemicu</td><td id="pr_kategori_bahaya"></td></tr>
+                <tr><td>Bagian Tubuh Cedera</td><td id="pr_bagian_tubuh" class="font-bold"></td></tr>
+                <tr><td>Kronologis Kejadian Resmi</td><td id="pr_kronologis" class="whitespace-pre-wrap leading-relaxed text-justify"></td></tr>
+                <tr><td>Pertolongan Pertama Awal</td><td id="pr_p3k"></td></tr>
+                <tr><td>Dilaporkan Oleh</td><td id="pr_pelapor"></td></tr>
+            </table>
+
+            <table class="print-table" id="pr_investigasi_table">
+                <tr><th colspan="2" class="font-bold text-center uppercase tracking-wider">C. HASIL INVESTIGASI DAN ANALISA K3</th></tr>
+                <tr>
+                    <td width="35%">Evaluasi P3K & Medis Lanjutan</td>
+                    <td width="65%">
+                        <table class="print-sub-table">
+                            <tr><td><strong>Penilaian P3K Awal:</strong><br><span id="pr_evaluasi_p3k" class="whitespace-pre-wrap"></span></td></tr>
+                            <tr><td><strong>Tindakan Medis Lanjutan / Rekomendasi:</strong><br><span id="pr_medis_lanjutan" class="whitespace-pre-wrap text-red-700 font-bold"></span></td></tr>
+                            <tr><td><strong>Tindak Lanjut / Rujukan:</strong><br><span id="pr_rujuk" class="font-bold"></span></td></tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td>Tingkat Keparahan (Severity)</td>
+                    <td id="pr_keparahan" class="font-bold"></td>
+                </tr>
+                <tr>
+                    <td>Jumlah Hari Kerja Hilang (LTI)</td>
+                    <td id="pr_hari_hilang" class="font-bold text-red-700"></td>
+                </tr>
+                <tr>
+                    <td>Analisis Penyebab Insiden</td>
+                    <td>
+                        <table class="print-sub-table">
+                            <tr><td><strong>Tindakan Tidak Aman (Unsafe Act):</strong><br><span id="pr_unsafe_act" class="whitespace-pre-wrap"></span></td></tr>
+                            <tr><td><strong>Kondisi Tidak Aman (Unsafe Condition):</strong><br><span id="pr_unsafe_condition" class="whitespace-pre-wrap"></span></td></tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td>Akar Masalah (Root Cause / 5-Why)</td>
+                    <td id="pr_akar_masalah" class="whitespace-pre-wrap leading-relaxed"></td>
+                </tr>
+                <tr>
+                    <td>Rekomendasi Perbaikan<br><span style="font-size:8pt; font-weight:normal;">(Hierarki Kontrol)</span></td>
+                    <td>
+                        <table class="print-sub-table">
+                            <tr><td><strong>Eliminasi / Rekayasa Teknik:</strong><br><span id="pr_rek_teknik" class="whitespace-pre-wrap"></span></td></tr>
+                            <tr><td><strong>Kontrol Administrasi (SOP):</strong><br><span id="pr_rek_admin" class="whitespace-pre-wrap"></span></td></tr>
+                            <tr><td><strong>Pemakaian APD:</strong><br><span id="pr_rek_apd" class="whitespace-pre-wrap"></span></td></tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr><td>PIC & Target Waktu Penyelesaian</td><td id="pr_pic" class="font-bold"></td></tr>
+                <tr><td>Rencana Monitoring & Evaluasi K3</td><td id="pr_evaluasi" class="whitespace-pre-wrap"></td></tr>
+                <tr><td>Status Klaim JKK BPJS Naker</td><td id="pr_bpjs_klaim"></td></tr>
+            </table>
+
+            <div class="mt-12 flex justify-between px-10">
+                <div class="text-center">
+                    <p class="mb-20 text-sm">Pembuat Laporan,</p>
+                    <p class="border-b border-black pb-1 min-w-[150px] inline-block font-bold text-sm" id="sign_pelapor"></p>
+                </div>
+                <div class="text-center">
+                    <p class="mb-20 text-sm">Mengetahui (Tim K3 / Pimpinan),</p>
+                    <p class="border-b border-black pb-1 min-w-[150px] inline-block font-bold text-sm"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi / Notif -->
+    <div id="customModal" class="fixed inset-0 bg-black bg-opacity-60 hidden items-center justify-center z-50 px-4">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl max-w-sm w-full transform transition-all scale-95 opacity-0 duration-200" id="customModalContent">
+            <h3 class="font-bold text-lg mb-2 text-gray-800" id="customModalTitle">Judul</h3>
+            <p class="text-sm text-gray-600 mb-5 leading-relaxed" id="customModalBody">Pesan</p>
+            <input type="password" id="customModalInput" class="w-full border border-gray-300 p-3 rounded-xl mb-5 text-sm hidden outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" placeholder="...">
+            <div class="flex justify-end gap-3" id="customModalActions"></div>
+        </div>
+    </div>
+
+    <script>
+        let apiKey = ""; 
+        let apiModel = "gemini-2.5-flash-preview-09-2025";
+        
+        let autoSaveTimer = null;
+        let isWaitingForRetry = null;
+        let lastFailedAction = null;
+
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'UPDATE_CONFIG') {
+                apiKey = event.data.key;
+                if (event.data.model) apiModel = event.data.model;
+                if (isWaitingForRetry) {
+                    showMessage(`🔄 Melanjutkan dengan AI...`, "info");
+                    const retryFunc = isWaitingForRetry;
+                    isWaitingForRetry = null;
+                    setTimeout(() => retryFunc(), 1000);
+                }
+            }
+            if (event.data && event.data.type === 'STOP_RETRY') {
+                isWaitingForRetry = null;
+                showMessage("❌ API Limit tercapai.", "error");
+                document.querySelectorAll('button:disabled').forEach(b => {
+                    b.disabled = false;
+                    if (b.dataset.originalHtml) b.innerHTML = b.dataset.originalHtml;
+                });
+            }
+        });
+
+        window.onload = () => {
+            setupAutoSave();
+            loadDraftFromLocalStorage();
+            if (window.parent !== window) {
+                window.parent.postMessage({ type: 'REQUEST_CONFIG' }, '*');
+            }
+        };
+
+        function showCustomModal(options) {
+            const modal = document.getElementById('customModal');
+            const content = document.getElementById('customModalContent');
+            const input = document.getElementById('customModalInput');
+            const actionsDiv = document.getElementById('customModalActions');
+            document.getElementById('customModalTitle').innerText = options.title || 'Info';
+            document.getElementById('customModalBody').innerText = options.body || '';
+            if (options.type === 'prompt') {
+                input.style.display = 'block'; input.value = ''; input.placeholder = options.placeholder || ''; setTimeout(() => input.focus(), 100);
+            } else { input.style.display = 'none'; }
+            actionsDiv.innerHTML = '';
+            if (options.type !== 'alert') {
+                const btnCancel = document.createElement('button');
+                btnCancel.className = 'px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-bold transition-colors';
+                btnCancel.innerText = 'Batal'; btnCancel.onclick = () => { closeCustomModal(); };
+                actionsDiv.appendChild(btnCancel);
+            }
+            const btnConfirm = document.createElement('button');
+            btnConfirm.className = `px-5 py-2.5 text-white rounded-xl text-sm font-bold transition-colors ${options.confirmColor || 'bg-amber-600 hover:bg-amber-700'}`;
+            btnConfirm.innerText = options.confirmText || 'OK';
+            btnConfirm.onclick = () => { closeCustomModal(); if(options.onConfirm) options.onConfirm(input.value); };
+            actionsDiv.appendChild(btnConfirm);
+            modal.style.display = 'flex';
+            setTimeout(() => { content.classList.remove('scale-95', 'opacity-0'); }, 10);
+        }
+
+        function closeCustomModal() {
+            const modal = document.getElementById('customModal');
+            const content = document.getElementById('customModalContent');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => { modal.style.display = 'none'; }, 200);
+        }
+
+        function switchTab(tab) {
+            const btnLaporan = document.getElementById('btnTabLaporan');
+            const btnInvestigasi = document.getElementById('btnTabInvestigasi');
+            const conLaporan = document.getElementById('tabLaporanContainer');
+            const conInvestigasi = document.getElementById('tabInvestigasiContainer');
+            if (tab === 'laporan') {
+                btnLaporan.className = "flex-1 py-3 px-4 font-bold text-sm tracking-wide tab-active uppercase transition-all";
+                btnInvestigasi.className = "flex-1 py-3 px-4 font-bold text-sm tracking-wide tab-inactive uppercase transition-all";
+                conLaporan.classList.remove('hidden'); conInvestigasi.classList.add('hidden');
+            } else {
+                btnLaporan.className = "flex-1 py-3 px-4 font-bold text-sm tracking-wide tab-inactive uppercase transition-all";
+                btnInvestigasi.className = "flex-1 py-3 px-4 font-bold text-sm tracking-wide tab-active uppercase transition-all";
+                conLaporan.classList.add('hidden'); conInvestigasi.classList.remove('hidden');
+            }
+        }
+        
+        function cleanJSON(text) {
+            if (!text) return '';
+            return text.replace(new RegExp('```json', 'gi'), '').replace(new RegExp('```', 'g'), '').trim();
+        }
+
+        async function fetchGeminiWithBackoff(prompt, maxRetries = 5, requireJson = false) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${apiModel}:generateContent?key=${apiKey}`;
+            const payload = { 
+                contents: [{ parts: [{ text: "Anda adalah Ahli K3 Rumah Sakit. Jawab SECARA LANGSUNG, baku, dan objektif tanpa basa-basi.\n\n" + prompt }] }] 
+            };
+            
+            if(requireJson) {
+                payload.generationConfig = { responseMimeType: "application/json" };
+            }
+
+            let retries = 0; const delays = [1000, 2000, 4000, 8000, 16000];
+            while (retries < maxRetries) {
+                try {
+                    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    if (!response.ok) {
+                        if (response.status === 429 || response.status >= 500) throw new Error("API_FAIL_ROTATE");
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    const data = await response.json();
+                    if (data.candidates?.[0]?.content?.parts?.[0]?.text) return data.candidates[0].content.parts[0].text;
+                    else throw new Error("Format respons API tidak sesuai");
+                } catch (error) {
+                    if (error.message === "API_FAIL_ROTATE") throw error;
+                    retries++; if (retries >= maxRetries) throw error;
+                    await new Promise(r => setTimeout(r, delays[retries-1]));
+                }
+            }
+        }
+
+        const setSelectByIncludes = (id, val) => {
+            if(val && val !== "-" && val !== "") {
+                const sel = document.getElementById(id);
+                if (!sel) return;
+                const inputVal = val.toLowerCase().trim();
+                for(let i=0; i < sel.options.length; i++) {
+                    const optVal = sel.options[i].value.toLowerCase().trim();
+                    if(optVal === "" && inputVal !== "") continue;
+                    if(optVal === inputVal || optVal.includes(inputVal.substring(0, 10)) || inputVal.includes(optVal.substring(0, 10))) {
+                        sel.selectedIndex = i; break;
+                    }
+                }
+            }
+        };
+
+        // ================= AI FUNCTIONS: EKSTRAKSI AUTO-FILL =================
+        async function generateNarasiK3(btnElement) {
+            const rawText = document.getElementById('k3_kronologis_mentah').value.trim();
+            if (!rawText) { showMessage('Harap ketik cerita kejadiannya terlebih dahulu di kotak atas!', 'error'); return; }
+            
+            const container = document.getElementById('narasi_result_container');
+            const textarea = document.getElementById('k3_kronologis_final');
+            const btn = btnElement;
+            let originalHTML = btn.dataset.originalHtml || btn.innerHTML;
+            btn.dataset.originalHtml = originalHTML;
+            btn.innerHTML = `PROSES MENGISI FORM...`; btn.disabled = true;
+            container.classList.remove('hidden'); textarea.value = "Menganalisis cerita dan mengekstrak isian form otomatis..."; textarea.classList.add('bg-ai-gradient');
+            
+            const now = new Date();
+            const currentDateStr = now.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+            const prompt = `Waktu Anda saat ini adalah: ${currentDateStr}.
+Saya memiliki catatan kasar kecelakaan kerja berikut:
+"${rawText}"
+
+TUGAS ANDA:
+1. Susun ulang catatan tersebut menjadi 1 paragraf narasi medis/K3 yang baku, jelas, dan berurutan kronologinya.
+2. EKSTRAK informasi dari teks tersebut untuk mempermudah petugas mengisi form. Jika informasinya tidak disebutkan dalam cerita, isi dengan tanda "-".
+
+Keluarkan HANYA format JSON valid dengan KEY persis seperti berikut:
+{
+  "narasi_baku": "Hasil narasi kronologis yang sudah dirapikan...",
+  "waktu_insiden": "Format YYYY-MM-DDTHH:mm (contoh: 2024-05-20T10:30). Ubah narasi waktu di cerita ke format ini berdasarkan waktu saat ini. Jika waktu tidak disebut sama sekali, tulis -",
+  "nama_korban": "Nama orang yang kecelakaan (jika disebut)",
+  "profesi": "Profesi atau jabatannya (misal: Perawat, Dokter, Cleaning Service)",
+  "unit": "Unit kejadian (misal: IGD, Poli Umum, Dapur)",
+  "lokasi_spesifik": "Lokasi spesifik jatuhnya/kejadian (misal: Selasar depan IGD)",
+  "kategori_bahaya": "PILIH SATU STRING PERSIS: [Bahaya Biologi (Tertusuk jarum/Benda tajam medis, Paparan infeksius) / Bahaya Fisik (Terpeleset, Terjatuh, Tersandung, Luka Bakar Suhu) / Bahaya Kimia (Terpercik bahan kimia, Tumpahan B3, Keracunan gas) / Bahaya Ergonomi (Keseleo/Peregangan otot saat angkat pasien/barang) / Bahaya Psikososial (Kekerasan fisik dari pasien/pengunjung) / Bahaya Mekanik / Elektrik (Terjepit mesin, Tersengat listrik) / Kecelakaan Lalu Lintas (Dalam perjalanan dinas/berangkat kerja)]",
+  "bagian_tubuh": "Sebutkan spesifik luka di mana, misal: Tangan kanan, Lutut kiri, dll",
+  "p3k": "Tindakan pertolongan pertama yang disebut, misal: Dicuci di air mengalir, dikompres es.",
+  "pelapor": "PILIH SATU STRING PERSIS: [Korban Sendiri / Rekan Kerja / Saksi / Atasan Langsung / Kepala Unit / Petugas K3 / Lainnya]"
+}`;
+            
+            try {
+                const resultText = await fetchGeminiWithBackoff(prompt, 5, true);
+                let hasil = JSON.parse(resultText);
+                
+                textarea.value = hasil.narasi_baku || rawText;
+                
+                const setVal = (id, val) => { if(val && val !== "-" && val !== "") document.getElementById(id).value = val; };
+                
+                setVal('k3_waktu_insiden', hasil.waktu_insiden);
+                setVal('k3_nama', hasil.nama_korban);
+                setVal('k3_profesi', hasil.profesi);
+                setVal('k3_unit', hasil.unit);
+                setVal('k3_lokasi_spesifik', hasil.lokasi_spesifik);
+                setVal('k3_bagian_tubuh', hasil.bagian_tubuh);
+                setVal('k3_tindakan_p3k', hasil.p3k);
+                
+                setSelectByIncludes('k3_kategori_bahaya', hasil.kategori_bahaya);
+                setSelectByIncludes('k3_pelapor', hasil.pelapor);
+
+                triggerAutoSave();
+                showMessage("Ajaib! Waktu, Form Utama telah terisi.", "success");
+            } catch (error) {
+                console.error("AI Extractor Error:", error);
+                if (error.message === "API_FAIL_ROTATE") { 
+                    isWaitingForRetry = () => generateNarasiK3(btn); lastFailedAction = () => generateNarasiK3(btn); 
+                } else {
+                    textarea.value = "Koneksi ke sistem AI terputus atau limit. Silakan isi form di atas secara manual berdasarkan cerita Anda.";
+                    showMessage("Gagal mengekstrak data otomatis. Pastikan koneksi lancar atau lengkapi manual.", "error");
+                }
+            } finally {
+                btn.innerHTML = originalHTML; btn.disabled = false; textarea.classList.remove('bg-ai-gradient');
+            }
+        }
+
+        // ================= AI FUNCTIONS: TAB INVESTIGASI =================
+        async function generateAIInvestigasiK3(type, btnElement) {
+            const narasi = document.getElementById('k3_kronologis_final').value.trim() || document.getElementById('k3_kronologis_mentah').value.trim();
+            const profesi = document.getElementById('k3_profesi').value;
+            if (!narasi) { showMessage("Lengkapi Kronologis Kejadian (Tab Laporan) terlebih dahulu.", "warning"); return; }
+            
+            let btn = btnElement; let originalHtml = btn.dataset.originalHtml || btn.innerHTML;
+            btn.dataset.originalHtml = originalHtml; btn.innerHTML = `⏳ AI...`; btn.disabled = true;
+            
+            const context = `Korban: ${profesi}\nKronologi Kecelakaan Kerja: ${narasi}\n\n`;
+            let prompt = ""; let jsonFormat = "";
+            
+            if (type === 'penyebab') { 
+                jsonFormat = `{ "unsafe_act": "Tindakan tidak aman...", "unsafe_condition": "Kondisi tidak aman..." }`;
+                prompt = `${context}Tentukan Unsafe Act (Tindakan tidak aman oleh pekerja) dan Unsafe Condition (Kondisi lingkungan tidak aman). Keluarkan HANYA JSON berstruktur: ${jsonFormat}`; 
+            }
+            else if (type === 'akar') { 
+                jsonFormat = `{ "akar_masalah": "Akar masalah berdasarkan metode 5-why..." }`;
+                prompt = `${context}Analisis Akar Masalah (Root Cause) menggunakan metode 5-Why. Kenapa hal tersebut terjadi di fasilitas? Keluarkan HANYA JSON berstruktur: ${jsonFormat}`; 
+            }
+            else if (type === 'hierarki') { 
+                jsonFormat = `{ "rekayasa": "Modifikasi teknik/alat...", "administrasi": "Pembuatan SOP/Pelatihan...", "apd": "Alat pelindung spesifik..." }`;
+                prompt = `${context}Buat Rekomendasi Perbaikan sesuai Hierarki Kontrol. Keluarkan HANYA JSON berstruktur: ${jsonFormat}`; 
+            }
+            else if (type === 'pic') { 
+                jsonFormat = `{ "pic": "Jabatan spesifik penanggung jawab..." }`;
+                prompt = `${context}Sebutkan 1 jabatan/unit spesifik yang paling bertanggung jawab mengeksekusi perbaikan (Contoh: "Kepala IPSRS dan K3RS"). Keluarkan HANYA JSON berstruktur: ${jsonFormat}`; 
+            }
+            else if (type === 'evaluasi') { 
+                jsonFormat = `{ "evaluasi": "Metode monitoring konkrit..." }`;
+                prompt = `${context}Sebutkan 1 metode monitoring konkrit yang harus dilakukan Tim K3 untuk evaluasi. Keluarkan HANYA JSON berstruktur: ${jsonFormat}`; 
+            }
+            else if (type === 'medis_keparahan') {
+                const p3k_awal = document.getElementById('k3_tindakan_p3k').value || "Belum dicantumkan";
+                jsonFormat = `{ 
+                  "evaluasi_p3k": "Penilaian kelayakan...", 
+                  "medis_lanjutan": "Saran tindakan/pemeriksaan...",
+                  "rujuk": "PILIH SATU STRING PERSIS: [Dapat langsung kembali bekerja normal / Kembali bekerja dengan pembatasan tugas (Light Duty) / Dipulangkan untuk istirahat medis (Cuti Sakit) / Dirujuk ke IGD / RS Lanjutan]",
+                  "keparahan": "PILIH SATU STRING PERSIS: [First Aid (FA) - Pertolongan Pertama (P3K) / Medical Treatment (MT) - Rawat Jalan Medik / Restricted Work Case (RWC) - Bekerja Terbatas / Lost Time Injury (LTI) - Hari Kerja Hilang / Fatality - Meninggal Dunia]" 
+                }`;
+                prompt = `${context}Tindakan P3K Awal: "${p3k_awal}". 
+TUGAS ANDA SEBAGAI DOKTER K3:
+1. Evaluasi apakah P3K awal tersebut sudah cukup/tepat sesuai standar medis? (evaluasi_p3k).
+2. Tentukan Rencana Tindakan Medis Lanjutan yang seharusnya dilakukan di Fasyankes (misal: Cek lab HBsAg/HIV, Rontgen, Vaksin Profilaksis, dsb). Jika memang cukup ringan, nyatakan "Hanya perlu observasi". (medis_lanjutan).
+3. Tentukan status tindak lanjut pasca P3K dari opsi persis di atas (rujuk).
+4. Tentukan tingkat keparahan/severity dari opsi persis di atas (keparahan).
+Keluarkan HANYA JSON berstruktur: ${jsonFormat}`;
+            }
+
+            try {
+                const resultText = await fetchGeminiWithBackoff(prompt, 5, true);
+                const hasil = JSON.parse(resultText);
+                
+                if (type === 'penyebab') {
+                    document.getElementById('inv_unsafe_act').value = hasil.unsafe_act || "-";
+                    document.getElementById('inv_unsafe_condition').value = hasil.unsafe_condition || "-";
+                } else if (type === 'akar') {
+                    document.getElementById('inv_akar_masalah').value = hasil.akar_masalah || "-";
+                } else if (type === 'hierarki') {
+                    document.getElementById('inv_rekayasa').value = hasil.rekayasa || "-";
+                    document.getElementById('inv_admin').value = hasil.administrasi || "-";
+                    document.getElementById('inv_apd').value = hasil.apd || "-";
+                } else if (type === 'pic') {
+                    document.getElementById('inv_pic').value = hasil.pic || "-";
+                } else if (type === 'evaluasi') {
+                    document.getElementById('inv_evaluasi').value = hasil.evaluasi || "-";
+                } else if (type === 'medis_keparahan') {
+                    document.getElementById('inv_evaluasi_p3k').value = hasil.evaluasi_p3k || "-";
+                    document.getElementById('inv_medis_lanjutan').value = hasil.medis_lanjutan || "-";
+                    setSelectByIncludes('inv_rujuk', hasil.rujuk);
+                    setSelectByIncludes('k3_kategori_keparahan', hasil.keparahan);
+                }
+                
+                triggerAutoSave();
+            } catch (error) {
+                console.error("AI Investigation Error:", error);
+                if (error.message === "API_FAIL_ROTATE") { isWaitingForRetry = () => generateAIInvestigasiK3(type, btn); lastFailedAction = () => generateAIInvestigasiK3(type, btn); }
+                else { showMessage("Gagal menganalisis. Silakan periksa koneksi atau ketik manual.", "error"); }
+            } finally {
+                btn.innerHTML = originalHtml; btn.disabled = false;
+            }
+        }
+
+        // ================= AUTO SAVE & SYSTEM =================
+        function encryptDecrypt(text, password) {
+            let result = ''; for(let i = 0; i < text.length; i++) { result += String.fromCharCode(text.charCodeAt(i) ^ password.charCodeAt(i % password.length)); }
+            return result;
+        }
+
+        function getFormData() {
+            const inputs = document.querySelectorAll('.auto-save'); const data = {};
+            inputs.forEach(input => { if(input.id) data[input.id] = input.value; });
+            return data;
+        }
+
+        function fillFormData(data) {
+            if (!data) return;
+            const inputs = document.querySelectorAll('.auto-save');
+            inputs.forEach(input => {
+                if(input.id && data[input.id] !== undefined) {
+                    input.value = data[input.id];
+                    if (input.tagName === 'SELECT') input.dispatchEvent(new Event('change'));
+                }
+            });
+            if (data.k3_kronologis_final) document.getElementById('narasi_result_container').classList.remove('hidden');
+        }
+
+        function triggerAutoSave() {
+            clearTimeout(autoSaveTimer); showSavingIndicator(true);
+            autoSaveTimer = setTimeout(() => {
+                localStorage.setItem('k3_laporan_draft', JSON.stringify(getFormData()));
+                showSavingIndicator(false);
+            }, 1000);
+        }
+
+        function showSavingIndicator(isSaving) {
+            const ind = document.getElementById('autoSaveIndicator'); const txt = document.getElementById('autoSaveText');
+            if (isSaving) { ind.classList.add('saving-active'); txt.innerText = "Menyimpan..."; }
+            else { ind.classList.remove('saving-active'); txt.innerText = "Tersimpan Lokal"; }
+        }
+
+        function setupAutoSave() {
+            const inputs = document.querySelectorAll('.auto-save');
+            inputs.forEach(input => { input.addEventListener('input', triggerAutoSave); input.addEventListener('change', triggerAutoSave); });
+        }
+
+        function loadDraftFromLocalStorage() {
+            try { const draft = localStorage.getItem('k3_laporan_draft'); if (draft) fillFormData(JSON.parse(draft)); } catch (e) {}
+        }
+
+        function clearFormSilently() {
+            const inputs = document.querySelectorAll('.auto-save');
+            inputs.forEach(input => { if (input.type !== 'hidden') input.value = ''; });
+            document.getElementById('narasi_result_container').classList.add('hidden');
+            localStorage.removeItem('k3_laporan_draft');
+        }
+
+        function resetFormWithConfirm() {
+            showCustomModal({
+                type: 'confirm', title: 'Kosongkan Form', body: 'Yakin ingin mengosongkan semua isian Laporan Kecelakaan K3?',
+                confirmText: 'Ya, Kosongkan', confirmColor: 'bg-red-600', onConfirm: () => { clearFormSilently(); showMessage("Form dikosongkan.", "info"); }
+            });
+        }
+
+        function promptSaveDraft() {
+            showCustomModal({
+                type: 'prompt', title: 'Unduh File Draft', body: 'Beri Password opsional (Kosongi jika tidak perlu):', placeholder: 'Password...',
+                confirmText: 'Download', onConfirm: (pwd) => exportData(pwd)
+            });
+        }
+
+        function exportData(pwd) {
+            const jsonStr = JSON.stringify(getFormData(), null, 2);
+            let finalStr = jsonStr;
+            if (pwd && pwd.trim() !== "") finalStr = "ENC:" + btoa(encryptDecrypt(encodeURIComponent(jsonStr), pwd));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href", "data:text/plain;charset=utf-8," + encodeURIComponent(finalStr));
+            dlAnchorElem.setAttribute("download", `Draft_K3_Kecelakaan_${new Date().toISOString().slice(0,10)}.txt`);
+            document.body.appendChild(dlAnchorElem); dlAnchorElem.click(); document.body.removeChild(dlAnchorElem);
+        }
+
+        function loadDraft(event) {
+            const file = event.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                let content = e.target.result;
+                try {
+                    if (content.startsWith("ENC:")) {
+                        showCustomModal({
+                            type: 'prompt', title: 'Draft Terkunci', body: 'Masukkan password file draft:', confirmText: 'Buka File',
+                            onConfirm: (pwd) => {
+                                try { fillFormData(JSON.parse(decodeURIComponent(encryptDecrypt(atob(content.substring(4)), pwd)))); }
+                                catch(err) { showMessage("Password Salah / File Rusak", "error"); }
+                            }
+                        });
+                    } else { fillFormData(JSON.parse(content)); showMessage("Draft berhasil dimuat", "success"); }
+                } catch (error) { showMessage("Format file tidak didukung", "error"); }
+            };
+            reader.readAsText(file); event.target.value = '';
+        }
+
+        // ================= CETAK PDF =================
+        function downloadDirectPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'pt', 'a4');
+
+            const v = (id) => { const el = document.getElementById(id); return el ? (el.tagName === 'SELECT' ? (el.options[el.selectedIndex]?.text || "-") : (el.value || "-")) : "-"; };
+            const fDate = (val) => val ? new Date(val).toLocaleString('id-ID') : '-';
+
+            // Headers
+            doc.setFontSize(14);
+            doc.setFont("helvetica", "bold");
+            doc.text("LAPORAN KECELAKAAN KERJA (K3)", 40, 40);
+            doc.setFontSize(11);
+            doc.text(`FASYANKES: ${v('in-jenis').toUpperCase()} - ${v('in-nama-fas').toUpperCase()}`, 40, 55);
+
+            let finalY = 75;
+
+            // AutoTable A
+            doc.autoTable({
+                startY: finalY,
+                head: [[{ content: 'A. DATA KORBAN (PEKERJA)', colSpan: 2, styles: { halign: 'center', fillColor: [254, 243, 199], textColor: [0,0,0] } }]],
+                body: [
+                    ['Nama Korban / NIK', `${v('k3_nama')} / ${v('k3_nik')}`],
+                    ['Profesi / Jabatan', v('k3_profesi')],
+                    ['Unit Kerja', v('k3_unit')],
+                    ['Umur / Jenis Kelamin', `${v('k3_umur')} Tahun / ${v('k3_jk')}`],
+                    ['Status Kepegawaian', v('k3_status_pegawai')],
+                    ['Kepesertaan BPJS Naker', v('k3_bpjs')]
+                ],
+                theme: 'grid',
+                styles: { fontSize: 9, cellPadding: 4, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.5 },
+                columnStyles: { 0: { cellWidth: 150, fontStyle: 'bold' } }
+            });
+            finalY = doc.lastAutoTable.finalY + 10;
+
+            // AutoTable B
+            doc.autoTable({
+                startY: finalY,
+                head: [[{ content: 'B. RINCIAN INSIDEN K3', colSpan: 2, styles: { halign: 'center', fillColor: [254, 243, 199], textColor: [0,0,0] } }]],
+                body: [
+                    ['Waktu Kejadian', fDate(v('k3_waktu_insiden'))],
+                    ['Lokasi Kejadian', v('k3_lokasi_spesifik')],
+                    ['Kategori Bahaya', v('k3_kategori_bahaya')],
+                    ['Bagian Tubuh Cedera', v('k3_bagian_tubuh')],
+                    ['Kronologis Resmi', v('k3_kronologis_final') || v('k3_kronologis_mentah')],
+                    ['Pertolongan Pertama (P3K)', v('k3_tindakan_p3k')],
+                    ['Dilaporkan Oleh', v('k3_pelapor')]
+                ],
+                theme: 'grid',
+                styles: { fontSize: 9, cellPadding: 4, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.5 },
+                columnStyles: { 0: { cellWidth: 150, fontStyle: 'bold' } }
+            });
+            finalY = doc.lastAutoTable.finalY + 10;
+
+            // AutoTable C
+            doc.autoTable({
+                startY: finalY,
+                head: [[{ content: 'C. HASIL INVESTIGASI & ANALISA K3', colSpan: 2, styles: { halign: 'center', fillColor: [254, 243, 199], textColor: [0,0,0] } }]],
+                body: [
+                    ['Evaluasi P3K Awal', v('inv_evaluasi_p3k')],
+                    ['Tindakan Medis Lanjutan', v('inv_medis_lanjutan')],
+                    ['Tindak Lanjut / Rujukan', v('inv_rujuk')],
+                    ['Kategori Keparahan (Severity)', v('k3_kategori_keparahan')],
+                    ['Hari Kerja Hilang (LTI)', `${v('k3_hari_hilang')} Hari`],
+                    ['Tindakan Tidak Aman (Unsafe Act)', v('inv_unsafe_act')],
+                    ['Kondisi Tidak Aman (Unsafe Condition)', v('inv_unsafe_condition')],
+                    ['Akar Masalah (5-Why)', v('inv_akar_masalah')],
+                    ['Rekomendasi - Rekayasa Teknik', v('inv_rekayasa')],
+                    ['Rekomendasi - Administrasi', v('inv_admin')],
+                    ['Rekomendasi - APD', v('inv_apd')],
+                    ['PIC & Target Waktu', v('inv_pic')],
+                    ['Rencana Monitoring K3', v('inv_evaluasi')],
+                    ['Status Klaim BPJS (JKK)', `${v('inv_bpjs_klaim')} - ${v('inv_bpjs_catatan')}`]
+                ],
+                theme: 'grid',
+                styles: { fontSize: 9, cellPadding: 4, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.5 },
+                columnStyles: { 0: { cellWidth: 150, fontStyle: 'bold' } }
+            });
+
+            // Signatures
+            let signY = doc.lastAutoTable.finalY + 30;
+            if (signY > 750) { doc.addPage(); signY = 50; }
+
+            doc.setFontSize(10);
+            doc.setFont("helvetica", "normal");
+            doc.text("Pembuat Laporan,", 100, signY);
+            doc.text("Mengetahui (Tim K3 / Pimpinan),", 350, signY);
+
+            let pelapor = v('k3_pelapor');
+            if(pelapor === "-") pelapor = "_______________________";
+            doc.setFont("helvetica", "bold");
+            doc.text(pelapor, 100, signY + 50);
+            doc.text("_______________________", 350, signY + 50);
+
+            let safeName = v('k3_nama').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+            doc.save(`Laporan_K3_${safeName}_${new Date().toISOString().slice(0,10)}.pdf`);
+        }
+
+        // Cetak Native HTML
+        function generatePDF() {
+            const v = (id) => { const el = document.getElementById(id); return el ? (el.tagName === 'SELECT' ? (el.options[el.selectedIndex]?.text || "-") : (el.value || "-")) : "-"; };
+            const fDate = (val) => val ? new Date(val).toLocaleString('id-ID') : '-';
+
+            document.getElementById('pr_jenis_fasyankes').innerText = v('in-jenis').toUpperCase();
+            document.getElementById('pr_nama_fasyankes').innerText = v('in-nama-fas').toUpperCase() || "NAMA FASYANKES";
+            
+            document.getElementById('pr_nama_nik').innerText = `${v('k3_nama')} / NIK: ${v('k3_nik')}`;
+            document.getElementById('pr_profesi').innerText = v('k3_profesi');
+            document.getElementById('pr_unit').innerText = v('k3_unit');
+            document.getElementById('pr_umur_jk').innerText = `${v('k3_umur')} Tahun / ${v('k3_jk')}`;
+            document.getElementById('pr_status').innerText = v('k3_status_pegawai');
+            document.getElementById('pr_bpjs').innerText = v('k3_bpjs');
+
+            document.getElementById('pr_waktu_insiden').innerText = fDate(document.getElementById('k3_waktu_insiden').value);
+            document.getElementById('pr_lokasi_spesifik').innerText = v('k3_lokasi_spesifik');
+            document.getElementById('pr_kategori_bahaya').innerText = v('k3_kategori_bahaya');
+            document.getElementById('pr_bagian_tubuh').innerText = v('k3_bagian_tubuh');
+            document.getElementById('pr_kronologis').innerText = document.getElementById('k3_kronologis_final').value || document.getElementById('k3_kronologis_mentah').value || "-";
+            document.getElementById('pr_p3k').innerText = v('k3_tindakan_p3k');
+            document.getElementById('pr_pelapor').innerText = v('k3_pelapor');
+            
+            let signName = document.getElementById('k3_pelapor');
+            document.getElementById('sign_pelapor').innerText = (signName.tagName === 'SELECT' ? (signName.options[signName.selectedIndex]?.text || "") : signName.value) || "_____________________";
+
+            document.getElementById('pr_evaluasi_p3k').innerText = v('inv_evaluasi_p3k');
+            document.getElementById('pr_medis_lanjutan').innerText = v('inv_medis_lanjutan');
+            document.getElementById('pr_rujuk').innerText = v('inv_rujuk');
+            
+            document.getElementById('pr_keparahan').innerText = v('k3_kategori_keparahan');
+            document.getElementById('pr_hari_hilang').innerText = v('k3_hari_hilang') + " Hari";
+            
+            document.getElementById('pr_unsafe_act').innerText = v('inv_unsafe_act');
+            document.getElementById('pr_unsafe_condition').innerText = v('inv_unsafe_condition');
+            document.getElementById('pr_akar_masalah').innerText = v('inv_akar_masalah');
+            
+            document.getElementById('pr_rek_teknik').innerText = v('inv_rekayasa');
+            document.getElementById('pr_rek_admin').innerText = v('inv_admin');
+            document.getElementById('pr_rek_apd').innerText = v('inv_apd');
+            
+            document.getElementById('pr_pic').innerText = v('inv_pic');
+            document.getElementById('pr_evaluasi').innerText = v('inv_evaluasi');
+            
+            let bpjsKlaim = v('inv_bpjs_klaim');
+            if(v('inv_bpjs_catatan') && v('inv_bpjs_catatan') !== "-") bpjsKlaim += ` (Catatan: ${v('inv_bpjs_catatan')})`;
+            document.getElementById('pr_bpjs_klaim').innerText = bpjsKlaim;
+
+            window.print();
+        }
+
+        function showMessage(msg, type='info') {
+            const box = document.createElement('div');
+            box.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg text-white font-bold text-sm shadow-lg z-50 transition-all transform translate-y-10 opacity-0`;
+            if(type === 'error') box.classList.add('bg-red-600');
+            else if(type === 'success') box.classList.add('bg-green-600');
+            else box.classList.add('bg-amber-600');
+            box.innerText = msg; document.body.appendChild(box);
+            setTimeout(() => { box.classList.remove('translate-y-10', 'opacity-0'); }, 10);
+            setTimeout(() => { box.classList.add('translate-y-10', 'opacity-0'); setTimeout(() => box.remove(), 300); }, 3000);
+        }
+    </script>
+</body>
+</html>
